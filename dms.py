@@ -162,7 +162,7 @@ def infer(args):
     model = MobileNet()
     model.load_weights(checkpoint)
 
-    yolo_model = torch.hub.load('ultralytics/yolov5', 'yolov5s')
+    yolo_model = torch.hub.load('ultralytics/yolov5:v7.0', 'yolov5s')
     yolo_model.classes = [67]
 
     facial_tracker = FacialTracker()

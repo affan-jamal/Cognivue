@@ -1,71 +1,46 @@
-# Driver Monitoring System (DMS)
+# Cognivue: driver monitoring
 
-The Driver Monitoring System (DMS) is designed to enhance road safety by detecting driver drowsiness and distractions in real-time. Utilizing computer vision and deep learning techniques, the system monitors the driver's facial features and actions to identify signs of fatigue or unsafe behaviors.
+Watches a driver through a webcam and raises an alarm when they look drowsy.
 
-## Objectives
-
-- Detect driver drowsiness and alertness.
-- Identify actions such as yawning and phone usage.
-- Provide real-time alerts to prevent accidents.
-
-## Key Components
-
-1. **Video Capture**: Uses a camera to capture live video of the driver.
-2. **Facial Detection and Tracking**: Employs Mediapipe for facial landmark detection.
-3. **Feature Extraction**: Analyzes eye and mouth landmarks to compute aspect ratios.
-4. **Action Detection**: Utilizes pre-trained CNN models to detect specific driver actions.
-5. **Alert Mechanism**: Generates audible alerts for detected drowsiness or distractions.
-
-## Technologies Used
-
-- **OpenCV**: For video capture and processing.
-- **Mediapipe**: For facial detection and tracking.
-- **TensorFlow**: For deep learning model implementation.
-- **Pygame**: For generating alert sounds.
-
-## 🔧 Requirements
-
-### Libraries
-    
-    opencv-python==4.7.0.72
-    mediapipe==0.9.1.0
-    pygame==2.1.2
-    numpy==1.23.5
-    scipy==1.10.0
-    tensorflow==2.11.0  # or use PyTorch if applicable
-    dlib==19.24.0
-    imutils==0.5.4
-
-## Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/affan-jamal/_Cognivue_Driver-monitoring-system.git
-   cd _Cognivue_Driver-monitoring-system
-   ```
-
-2. Install the dependencies using:
-
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-3. Create a Virtual Environment
-    ```bash
-    python -m venv venv
-    Windows: venv\Scripts\activate
-    ```
-
-4. Run the project
-    ```bash
-    python dms.py --checkpoint models/model_split.h5 --webcam 0
-    ```
-
-
+> **Built on someone else's work.** This project extends [driver_monitoring by jhan15](https://github.com/jhan15/driver_monitoring). The face tracking, the phone and texting detection and the trained model come from there. The drowsiness warning described below is what I added.
 
 <p align="center">
-  <img src="img\image_url_1.png" width="400", height="300"/>
-  <img src="img\image_url_2.png" width="400", height="300"/>
+  <img src="img/image_url_1.png" width="400" alt="The driver holds a phone to one ear and the screen reads: Driver action, Using Phone">
+  <img src="img/image_url_2.png" width="400" alt="The screen turns red and reads: Warning, Drowsiness Detected">
 </p>
 
+## What I added
 
+All of it is in `dms.py`:
+
+- **Closed eyes:** a warning when the eyes stay closed for a little over 2 seconds.
+- **Repeated yawning:** a warning after 4 yawning frames in a row.
+- **The warning itself:** an alarm sound, a pulsing red screen and the message "Drowsiness Detected". Any key stops it.
+
+I also renamed the labels on screen: a phone call shows as "Using Phone", and texting as "Distracted".
+
+## What comes from the original project
+
+- **Face tracking** (`facial_tracking/`): MediaPipe finds the face, and the distances between points around the eyes and mouth show whether the eyes are closed or the driver is yawning.
+- **Action detection** (`net.py`, `models/model_split.h5`): a MobileNetV2 network trained on the [DMD dataset](https://github.com/Vicomtech/DMD-Driver-Monitoring-Dataset) to spot phone calls and texting, with YOLOv5 confirming that a phone is in the picture.
+
+## Run it
+
+Needs Python 3.11, a webcam and speakers. Python 3.12 and newer cannot install the TensorFlow version used here.
+
+```bash
+git clone https://github.com/affan-jamal/_Cognivue_Driver-monitoring-system.git
+cd _Cognivue_Driver-monitoring-system
+python -m venv venv
+venv\Scripts\activate          # on Mac or Linux: source venv/bin/activate
+pip install -r requirements.txt
+python dms.py --checkpoint models/model_split.h5 --webcam 0
+```
+
+Use `--video <file>` for a recording. The first start downloads the MobileNet weights and the YOLOv5 code.
+
+## Known limits
+
+- The thresholds are fixed values in `dms.py` and `facial_tracking/conf.py`. They have not been tuned for different people, cameras or lighting.
+- There is no accuracy measurement and there are no automated tests.
+- It is a student project, not a safety device.
