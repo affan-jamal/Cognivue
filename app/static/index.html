@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#151317" />
+    <title>Cognivue: wakes a driver whose eyes close</title>
+    <meta
+      name="description"
+      content="Watches a driver's eyes through the camera, counts the metres driven blind and sounds an alarm after 1.5 seconds."
+    />
+    <link rel="icon" href="favicon.png" type="image/png" />
+    <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="modulepreload" href="scene.js" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body class="loading" data-state="idle">
+    <div class="loader" role="status" aria-label="Loading Cognivue">
+      <p aria-hidden="true">Cognivue</p>
+      <div class="studs" id="studs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <svg hidden>
+      <symbol id="i-sleep" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M3 12c3 5 8 7.5 13 7.5S26 17 29 12M6.5 17.5 4 21.5M12.5 20 11.5 25M19.5 20l1 5M25.5 17.5l2.5 4" /></symbol>
+      <symbol id="i-away" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M16 28V7M8 14.5 16 6l8 8.5" /></symbol>
+      <symbol id="i-phone" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M10 4h12v24H10zM10 9h12M10 23.5h12" /></symbol>
+      <symbol id="i-tired" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M6 12h16v9a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5zM22 14h2.5a3.5 3.5 0 0 1 0 7H22M11 3v5M17 3v5" /></symbol>
+    </svg>
+
+    <div class="view" id="view">
+      <canvas id="road" aria-hidden="true"></canvas>
+      <div class="still" id="still" aria-hidden="true" hidden></div>
+
+      <main>
+        <section class="sign" id="pitch" aria-label="Start">
+          <h1 class="plate">Cognivue</h1>
+          <p class="lead">
+            Close your eyes for 1.5&nbsp;seconds at <span class="nowrap" data-speed></span> and you drive
+            <strong class="nowrap" id="lead-metres"></strong> blind.
+          </p>
+          <p>Cognivue watches your eyes through the camera and wakes you when they stay closed.</p>
+          <div class="speed" role="group" aria-label="Your speed">
+            <span aria-hidden="true">Your speed</span>
+            <button type="button" data-step="-10" aria-label="Slower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+            <output data-speed></output>
+            <button type="button" data-step="10" aria-label="Faster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button>
+          </div>
+          <div class="buttons">
+            <button type="button" class="primary" id="start">Start watching</button>
+            <button type="button" id="test">Test the alarm</button>
+          </div>
+          <p class="note" id="note" role="status">Pictures are read by this server and never saved. This is an aid, not a safety device.</p>
+        </section>
+
+        <section class="sign" id="status" aria-label="What Cognivue sees" tabindex="-1" hidden>
+          <svg class="icon" id="status-icon" aria-hidden="true"><use /></svg>
+          <div id="status-text" role="status">
+            <h2 id="word"></h2>
+            <p id="detail"></p>
+          </div>
+          <div class="controls">
+            <div class="speed" role="group" aria-label="Your speed">
+              <button type="button" data-step="-10" aria-label="Slower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+              <output data-speed></output>
+              <button type="button" data-step="10" aria-label="Faster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button>
+            </div>
+            <button type="button" id="stop">End trip</button>
+          </div>
+        </section>
+
+        <section class="sign" id="summary" aria-labelledby="summary-title" hidden>
+          <h2 id="summary-title" tabindex="-1">Your trip</h2>
+          <dl id="totals"></dl>
+          <div class="told">
+            <ol id="events"></ol>
+            <p id="advice"></p>
+          </div>
+          <div class="buttons"><button type="button" class="primary" id="again">Drive again</button></div>
+        </section>
+
+        <section class="mirror" id="mirror" aria-label="Your camera" hidden>
+          <div class="glass" id="glass"><video id="video" playsinline muted></video><canvas id="points"></canvas></div>
+        </section>
+
+        <p class="blind" id="blind" aria-hidden="true"><span id="metres">0</span> m</p>
+
+        <section class="trip" id="trip" aria-label="The trip so far" hidden>
+          <div class="strip" id="strip"><i class="car" id="car"></i></div>
+          <p id="trip-text"></p>
+        </section>
+      </main>
+    </div>
+
+    <section class="alarm" id="alarm" role="alertdialog" aria-labelledby="alarm-title" aria-describedby="alarm-metres" hidden>
+      <div class="chevrons" aria-hidden="true"></div>
+      <h2 id="alarm-title">Wake up</h2>
+      <p id="alarm-metres"></p>
+      <button type="button" id="awake">I am awake</button>
+      <p class="or">Or press any key, or tap anywhere.</p>
+    </section>
+
+    <section class="rules" id="rules" aria-labelledby="rules-title">
+      <div class="sign">
+        <h2 id="rules-title">What it warns about</h2>
+        <dl>
+          <div><dt>Eyes closed</dt><dd>1.5 s</dd></div>
+          <div><dt>Looking away</dt><dd>3 s</dd></div>
+          <div><dt>Phone in view</dt><dd>3 s</dd></div>
+          <div><dt>Yawns in ten minutes</dt><dd>3</dd></div>
+          <div><dt>Eyes closed in one minute</dt><dd>15%</dd></div>
+        </dl>
+      </div>
+      <p>
+        It follows 478 points on your face: how far your eyelids are shut, how wide your mouth is open and where your
+        head is turned. While the sign is green, it sees your eyes. Blue asks you to do something. White with bars means
+        that nobody is watching, and a low tone tells you so.
+      </p>
+    </section>
+    <noscript>Cognivue needs JavaScript to use your camera.</noscript>
+  </body>
+</html>

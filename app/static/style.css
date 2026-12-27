@@ -1,0 +1,212 @@
+@font-face {
+  font-family: "Overpass";
+  src: url("fonts/overpass.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* Road signs: green leads the way, blue tells you to do something, white with bars means the end of it. */
+  --green: #005a3a;
+  --blue: #0a4a94;
+  --white: #f7faf6;
+  --black: #17191b;
+  --lid: #151317;
+  --asphalt: #3c3e43;
+  --alarm: #c4082c;
+  --alarm-deep: #a00623;
+  --gutter: clamp(1rem, 3.2vw, 3.5rem);
+  /* Where the road ends on the screen. The scene and the metres both follow it. */
+  --aim-x: 0.68;
+  --aim-y: 0.5;
+  --lift: 0.04;
+  /* The metres stand there too, unless a sign is in the way. */
+  --blind-y: var(--aim-y);
+  --strip: clamp(2.2rem, 6svh, 3.5rem);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--lid); scrollbar-color: var(--white) var(--asphalt); scroll-behavior: smooth; }
+::selection { background: var(--white); color: var(--green); }
+body { color: var(--white); font: 500 1.125rem/1.42 "Overpass", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body.loading, body:not([data-state="idle"]) { overflow: hidden; }
+body:not([data-state="idle"]) .rules { display: none; }
+h1, h2, .lead { font-weight: 700; line-height: 1.12; letter-spacing: -0.012em; text-wrap: balance; }
+.nowrap { white-space: nowrap; }
+.speed path { fill: none; stroke: currentColor; stroke-width: 2.6; }
+
+/* Loading: road studs light up one after the other, seen through closed eyes. */
+.loader { position: fixed; inset: 0; z-index: 10; background: radial-gradient(70vw 60vh at 74% 44%, #2a1a1d, var(--lid)); transition: opacity 500ms ease, visibility 0s 500ms; animation: give-up 1ms 12s forwards; }
+.loader p { position: absolute; left: var(--gutter); bottom: max(8svh, 2rem); font-size: clamp(3rem, 11vw, 9rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+.studs { position: absolute; left: calc(var(--aim-x) * 100%); top: calc(var(--aim-y) * 100%); }
+.studs i { position: absolute; width: 2.4rem; height: 1rem; border-radius: 0.3rem 0.3rem 0.1rem 0.1rem; background: #2c292e; transform: translate(-50%, -50%) scale(var(--near)); transition: background-color 180ms, box-shadow 300ms; }
+.studs i:nth-child(6) { top: 0.9svh; --near: 0.09; }
+.studs i:nth-child(5) { top: 2.2svh; --near: 0.17; }
+.studs i:nth-child(4) { top: 5svh; --near: 0.3; }
+.studs i:nth-child(3) { top: 10svh; --near: 0.52; }
+.studs i:nth-child(2) { top: 20svh; --near: 0.92; }
+.studs i:nth-child(1) { top: 38svh; --near: 1.6; }
+.studs .lit { background: linear-gradient(90deg, #fff 44%, #aeb4b5 44% 56%, #fff 56%); box-shadow: 0 0.5rem 2.2rem 0.3rem #fff8ea66; }
+body:not(.loading) .loader { opacity: 0; visibility: hidden; }
+@keyframes give-up { to { visibility: hidden; } }
+
+/* The view through the windscreen */
+.view { position: relative; height: 100svh; min-height: 22rem; overflow: hidden; background: var(--lid); }
+#road, .still { position: absolute; inset: 0; width: 100%; height: 100%; }
+.still { background: url("road.webp") 60% 60% / cover; }
+.still::before, .still::after { content: ""; position: absolute; left: -10%; right: -10%; height: 60%; background: var(--lid); filter: blur(1.5rem); transition: transform 140ms ease-out; }
+.still::before { top: 0; transform: translateY(calc(-125% + var(--shut, 0) * 125%)); }
+.still::after { bottom: 0; transform: translateY(calc(125% - var(--shut, 0) * 125%)); }
+.rumble { animation: rumble 74ms linear 8; }
+@keyframes rumble { 0%, 100% { transform: none; } 25% { transform: translate(5px, -4px) rotate(0.12deg); } 75% { transform: translate(-5px, 4px) rotate(-0.12deg); } }
+
+/* Signs: one sheet of metal with a white line around it, hanging from a gantry over the road */
+.sign { --face: var(--green); --ink: var(--white); position: relative; z-index: 2; padding: clamp(1.4rem, 3.4svh, 2.2rem) clamp(1.4rem, 2.4vw, 2.2rem); border-radius: 1.1rem; background: var(--face); color: var(--ink); box-shadow: 0 1.4rem 2.4rem -0.8rem #0b0d0ea6; transition: background-color 200ms, color 200ms; }
+.sign::before { content: ""; position: absolute; inset: 0.38rem; border: 0.2rem solid var(--ink); border-radius: 0.8rem; pointer-events: none; }
+main > .sign { position: absolute; left: var(--gutter); top: 9svh; display: grid; gap: clamp(0.7rem, 1.9svh, 1.15rem); width: min(33rem, 46vw); }
+main > .sign::after { content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: 100%; height: 100svh; border: solid #85898b; border-width: 0 0.8rem; box-shadow: inset 0.25rem 0 #5c6062, 0.25rem 0 #5c6062; }
+.plate { position: absolute; left: 1.4rem; bottom: calc(100% - 0.1rem); padding: 0.5rem 1.1rem 0.3rem; border: 0.2rem solid var(--white); border-bottom: 0; border-radius: 0.7rem 0.7rem 0 0; background: var(--green); outline: 0.3rem solid var(--green); outline-offset: -0.02rem; font-size: 1.25rem; line-height: 1.2; }
+.lead { font-size: clamp(1.6rem, min(2.9vw, 5svh), 2.75rem); }
+.note { font-size: 1rem; line-height: 1.35; }
+
+button { min-height: 3rem; padding: 0.55rem 1.25rem 0.4rem; border: 0; border-radius: 0.55rem; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; font: inherit; font-weight: 650; white-space: nowrap; cursor: pointer; touch-action: manipulation; transition: transform 150ms var(--out), background-color 150ms, opacity 150ms; }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.primary { background: var(--ink); color: var(--face); }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.primary:focus-visible { outline-color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 28%, transparent); }
+  .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 86%, var(--face)); }
+}
+.buttons, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.speed { display: flex; align-items: center; gap: 0.35rem; }
+.speed button { display: grid; place-content: center; width: 3rem; padding: 0; }
+.speed svg { width: 1.4rem; }
+.speed span { margin-right: 0.4rem; white-space: nowrap; }
+.speed output { min-width: 4.8em; padding-top: 0.15em; font-weight: 700; text-align: center; font-feature-settings: "tnum"; }
+
+/* While it watches */
+[data-state="watching"], [data-state="ended"] { --lift: 0.13; }
+[data-state="watching"] { --aim-x: 0.6; --aim-y: 0.52; }
+main > #status { width: min(25rem, 38vw); grid-template-columns: auto 1fr; align-items: center; }
+#status h2 { font-size: clamp(1.75rem, min(3vw, 6svh), 2.6rem); }
+#status p { min-height: 1.42em; }
+#status .controls { grid-column: 1 / -1; justify-content: space-between; }
+.icon { width: clamp(3rem, 5vw, 4.4rem); aspect-ratio: 1; }
+#status:not([data-kind="do"]) .icon { display: none; }
+#status:not([data-kind="do"]) > div { grid-column: 1 / -1; }
+#status[data-kind="do"] { --face: var(--blue); }
+/* The bars of an "end of" sign: whatever it told you no longer holds. */
+#status[data-kind="end"] { --face: #fbfcfa; --ink: var(--black); background-image: linear-gradient(118deg, transparent calc(100% - 7.2rem), #17191b38 0 calc(100% - 6.5rem), transparent 0 calc(100% - 5.8rem), #17191b38 0 calc(100% - 5.1rem), transparent 0 calc(100% - 4.4rem), #17191b38 0 calc(100% - 3.7rem), transparent 0); }
+#status[data-kind="end"] #status-text { padding-right: 4.5rem; }
+#status[data-kind="end"] button { background: #dfe2de; }
+#status[data-kind="wait"] p { position: relative; color: transparent; }
+#status[data-kind="wait"] p::after { content: ""; position: absolute; inset: 0.2em 25% 0.3em 0; border-radius: 0.2rem; background: linear-gradient(100deg, #ffffff2e 35%, #ffffff70 50%, #ffffff2e 65%) 0 0 / 300% 100%; animation: pass 1.4s linear infinite; }
+@keyframes pass { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+.mirror { position: absolute; z-index: 3; right: var(--gutter); top: clamp(1rem, 4svh, 2.5rem); width: clamp(13rem, 25vw, 25rem); aspect-ratio: 2.35; border: 0.55rem solid #1a1c1f; border-radius: 1.5rem 1.5rem 2.1rem 2.1rem; background: #565d61; box-shadow: 0 1.2rem 2rem -0.7rem #0b0d0e99, inset 0 0 0 1px #ffffff30; overflow: hidden; animation: hang 700ms var(--out); }
+@keyframes hang { from { transform: translateY(-130%); } }
+.glass { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 4 / 3; transform: translateY(var(--up, -20%)) scaleX(-1); transition: transform 500ms var(--out); }
+.glass > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.glass video { object-fit: cover; opacity: 0; transition: opacity 600ms; }
+.mirror.on video { opacity: 1; }
+.mirror:not(.on)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, #ffffff4d 50%, transparent 65%) 0 0 / 300% 100%; animation: pass 1.4s linear infinite; }
+
+.blind { position: absolute; z-index: 1; left: calc(var(--aim-x) * 100%); top: calc(var(--blind-y) * 100%); transform: translate(-50%, -46%); font-size: clamp(5.5rem, min(20vw, 46svh), 22rem); font-weight: 700; line-height: 0.8; letter-spacing: -0.045em; white-space: nowrap; font-feature-settings: "tnum"; opacity: 0; transition: opacity 160ms; pointer-events: none; }
+.blind.on { opacity: 1; }
+
+/* The trip, a strip of road seen from above */
+.trip { position: absolute; z-index: 3; inset: auto 0 0; display: grid; gap: 0.35rem; padding: 0 var(--gutter) max(0.7rem, env(safe-area-inset-bottom)); }
+.trip p { font-weight: 600; line-height: 1.2; font-feature-settings: "tnum"; }
+.strip { position: relative; height: var(--strip); border-block: 0.16rem solid #d9dbd8; background: linear-gradient(90deg, #d9dbd8 0 1.6rem, transparent 0) 0 50% / 4.8rem 0.16rem repeat-x, linear-gradient(#45474c, #3b3d42 50%, #45474c); }
+.strip > * { position: absolute; top: 0; bottom: 0; left: calc(var(--from) * 100%); }
+.strip .mark { display: grid; place-items: center; min-width: calc(var(--strip) * 0.75); width: calc(var(--long) * 100%); background: #5d6066; }
+.strip .mark svg { width: calc(var(--strip) * 0.55); height: calc(var(--strip) * 0.55); }
+.strip .sleep { background: var(--alarm); }
+.strip .tired, .strip .away, .strip .phone { background: var(--blue); }
+.strip .gap { width: calc(var(--long) * 100%); background: repeating-linear-gradient(118deg, #17191b 0 0.4rem, #e9ebe8 0.4rem 0.8rem); }
+.strip .car { --long: calc(var(--strip) * 0.6); width: var(--long); left: max(var(--long), calc(var(--from) * 100%)); margin-left: calc(-1 * var(--long)); background: var(--white); clip-path: polygon(0 18%, 55% 18%, 100% 50%, 55% 82%, 0 82%); }
+
+/* Wake up. Nothing here changes faster than twice a second. */
+.alarm { position: fixed; inset: 0; z-index: 9; display: grid; align-content: center; justify-items: start; gap: clamp(0.6rem, 2.6svh, 1.6rem); padding: var(--gutter); background: var(--alarm); overflow: hidden; cursor: pointer; }
+.chevrons { position: absolute; z-index: -1; inset: 0 -50vmax 0 -50vmax; animation: forward 1100ms linear infinite; background: linear-gradient(59deg, var(--alarm-deep) 50%, transparent 0) 0 0 / 50vmax 50.1% , linear-gradient(121deg, var(--alarm-deep) 50%, transparent 0) 0 100% / 50vmax 50.1%; background-repeat: repeat-x; }
+@keyframes forward { to { transform: translateX(50vmax); } }
+.alarm h2 { font-size: min(23vw, 50svh); line-height: 0.86; letter-spacing: -0.045em; animation: rumble 74ms linear 10; }
+.alarm p { font-size: clamp(1.4rem, min(3.4vw, 7svh), 3.25rem); font-weight: 600; line-height: 1.15; }
+.alarm button { min-height: 4rem; padding-inline: 2rem; background: var(--white); color: var(--alarm-deep); font-size: 1.5rem; }
+.alarm .or { font-size: 1.125rem; }
+
+/* The end of the trip: a distance sign, names on the left, numbers on the right */
+dl { display: grid; gap: 0.3rem; }
+dl > div { display: flex; justify-content: space-between; gap: 1.5rem; font-size: clamp(1.15rem, min(1.9vw, 3.6svh), 1.6rem); font-weight: 650; line-height: 1.25; }
+dd { text-align: right; white-space: nowrap; font-feature-settings: "tnum"; }
+main > #summary { width: min(58rem, 100% - 2 * var(--gutter)); grid-template-columns: 1fr 1fr; column-gap: clamp(1.5rem, 4vw, 3.5rem); max-height: calc(100svh - 9svh - 8rem); }
+#summary h2 { grid-column: 1 / -1; font-size: clamp(1.75rem, min(3.4vw, 7svh), 3rem); }
+#summary h2:focus-visible, #status:focus-visible { outline: 0; }
+#summary .buttons { grid-column: 1 / -1; }
+.told { display: grid; align-content: start; gap: 0.7rem; min-height: 0; }
+#events { display: grid; gap: 0.35rem; max-height: 34svh; padding: 0; overflow-y: auto; list-style: none; scrollbar-color: var(--white) transparent; }
+#events li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.6rem; align-items: center; line-height: 1.25; }
+#events svg { width: 1.6rem; height: 1.6rem; }
+
+/* Below the road */
+.rules { position: relative; display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 32rem); align-items: center; gap: clamp(2rem, 6vw, 6rem); padding: clamp(3rem, 9vw, 8rem) var(--gutter); background: linear-gradient(90deg, #d9dbd8 0 4rem, transparent 0) 0 0 / 12rem 0.35rem repeat-x, var(--asphalt); }
+.rules .sign { display: grid; gap: 1.2rem; }
+.rules h2 { font-size: clamp(1.75rem, 3vw, 2.6rem); }
+.rules > p { font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.45; }
+
+/* Upright: the sign on top, the road below it */
+@media (max-aspect-ratio: 1/1) {
+  :root { --aim-x: 0.5; --aim-y: 0.72; --blind-y: 0.84; }
+  [data-state="watching"] { --aim-x: 0.5; --aim-y: 0.64; --blind-y: 0.68; }
+  .loader p { bottom: auto; top: 16svh; font-size: 17vw; }
+  .buttons button { flex: 1 1 auto; }
+  main button { padding-inline: 1rem; }
+  .alarm h2 { width: min-content; font-size: min(41vw, 27svh); }
+  main > .sign, main > #status, main > #summary { left: var(--gutter); right: var(--gutter); top: max(4.5rem, 7svh); width: auto; max-width: 40rem; margin-inline: auto; }
+  .lead { font-size: clamp(1.5rem, 6vw, 2.75rem); }
+  .mirror { left: 0; right: 0; margin-inline: auto; width: min(19rem, 70vw); top: 0.75rem; }
+  main > #status { top: calc(min(19rem, 70vw) / 2.35 + 2.25rem); }
+  main > #summary { grid-template-columns: 1fr; top: 1.5rem; max-height: calc(100svh - 9rem); overflow-y: auto; }
+  main > #summary::after { display: none; }
+  .blind { font-size: min(38vw, 30svh); }
+  .rules { grid-template-columns: 1fr; }
+}
+@media (max-width: 24rem) {
+  #pitch .speed span { display: none; }
+  main button { padding-inline: 0.8rem; }
+}
+/* A phone on its side, which is how it sits on a dashboard */
+@media (max-height: 31rem) and (min-aspect-ratio: 1/1) {
+  :root { --aim-x: 0.79; --aim-y: 0.5; --strip: 1.8rem; }
+  [data-state="watching"] { --aim-x: 0.7; --aim-y: 0.56; }
+  body { font-size: 1rem; }
+  main > .sign { top: 2.5rem; width: min(30rem, 55vw); gap: 0.5rem; padding: 1.1rem 1.3rem 0.95rem; }
+  .plate { font-size: 1rem; padding-block: 0.3rem 0.15rem; }
+  .lead { font-size: clamp(1.25rem, 5.6svh, 1.6rem); }
+  #pitch > p:not(.lead, .note) { display: none; }
+  .note { font-size: 0.9375rem; line-height: 1.25; }
+  button, .speed button { min-height: 2.75rem; }
+  main > #status { top: 1rem; width: min(21rem, 43vw); }
+  .mirror { top: 0.75rem; width: min(15rem, 30vw); border-width: 0.4rem; }
+  main > #summary { top: 0.75rem; max-height: calc(100svh - 5.5rem); gap: 0.4rem 1.5rem; }
+  #summary h2 { grid-column: 1; }
+  #summary .buttons { grid-area: 1 / 2; justify-content: end; }
+  main button { padding-inline: 1rem; }
+  .blind { font-size: min(16.5vw, 46svh); }
+  .trip p { font-size: 0.9375rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .chevrons { animation: none; }
+}
+
+/* Far away from a big screen, signs have to grow with it */
+@media (min-width: 2200px) and (min-height: 1100px) {
+  html { font-size: 150%; }
+}
