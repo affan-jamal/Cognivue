@@ -2,11 +2,13 @@
 
 **Close your eyes for 1.5 seconds at 100 km/h and you drive 42 metres blind. Cognivue watches the driver through a camera and sounds an alarm when the eyes stay closed.**
 
-[![CI](https://github.com/affan-jamal/_Cognivue_Driver-monitoring-system/actions/workflows/ci.yml/badge.svg)](https://github.com/affan-jamal/_Cognivue_Driver-monitoring-system/actions/workflows/ci.yml)
+[![CI](https://github.com/affan-jamal/Cognivue/actions/workflows/ci.yml/badge.svg)](https://github.com/affan-jamal/Cognivue/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-005a38)
 ![Runs with Docker](https://img.shields.io/badge/runs%20with-Docker-005a38)
 
 ![A road at first light goes dark while the driver's eyes are closed, a number counts the metres, and a red screen says Wake up](docs/demo.webp)
+
+**For developers:** FastAPI and MediaPipe measure 478 points on the face, and the browser decides when to warn. In 15 minutes of drivers acting drowsy it caught 26 of 29 long eye closures, with one false alarm. Tested in CI, runs in Docker. [How it works](#how-it-works) · [How well it works](#how-well-it-works)
 
 [Start](#start-in-4-steps) · [Try it](#now-try-it) · [Help](#help-it-does-not-work) · [For grown-ups](#for-grown-ups)
 
@@ -25,7 +27,7 @@ Docker is the box that Cognivue lives in. **Ask a grown-up to help with this ste
 
 ### 2. Get Cognivue
 
-👉 **[Download Cognivue](https://github.com/affan-jamal/_Cognivue_Driver-monitoring-system/archive/refs/heads/main.zip)**
+👉 **[Download Cognivue](https://github.com/affan-jamal/Cognivue/archive/refs/heads/main.zip)**
 
 It comes in a zipped folder. On Windows, right-click it and choose **Extract All**. On a Mac, double-click it.
 
@@ -123,7 +125,7 @@ Cognivue follows 478 points on the driver's face, up to 18 times a second, and w
 **With a terminal instead of the start file:**
 
 ```bash
-git clone https://github.com/affan-jamal/_Cognivue_Driver-monitoring-system.git cognivue
+git clone https://github.com/affan-jamal/Cognivue.git cognivue
 cd cognivue
 docker compose up --build        # then open http://localhost:8001
 ```
@@ -236,6 +238,7 @@ deploy/Caddyfile           HTTPS for production
 
 ### Credits
 
+- Code: [MIT licence](LICENSE), for this version only, not for the first one in the Git history. The models, pictures and typeface below keep their own licences.
 - The first version was a desktop script built on [driver_monitoring by jhan15](https://github.com/jhan15/driver_monitoring). This version is a rewrite and contains none of that code or its models; they remain in the Git history.
 - Face and phone models: [MediaPipe](https://ai.google.dev/edge/mediapipe) (Apache 2.0)
 - Measuring: [DMD](https://github.com/Vicomtech/DMD-Driver-Monitoring-Dataset), State Farm Distracted Driver Detection. None of their pictures are in this repository.
